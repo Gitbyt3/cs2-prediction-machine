@@ -1,3 +1,4 @@
+import asyncio
 from datetime import date, timedelta
 
 from cs2api import CS2
@@ -70,10 +71,32 @@ class CS2Team:
     async def team_upcoming_matches(
         self, team_id: int, limit: int = 100
     ) -> list[Match]:
-        """Upcoming and in-progress matches."""
+        """Upcoming and in-progress matches, newest first."""
+        params = {
+            "scope": "widget-matches",
+            "page[offset]": "0",
+            "page[limit]": str(limit),
+            "sort": "-start_date",
+            "filter[matches.status][in]": "upcoming,current",
+            "filter[matches.discipline_id][eq]": "1",
+            "with": "teams,tournament,ai_predictions,games,streams",
+        }
         try:
-            match_data = await self._client.get_team_upcoming_matches(team_id, limit)
-            return [Match.model_validate(m) for m in match_data["results"]]
+            as_team1, as_team2 = await asyncio.gather(
+                *(
+                    self._client._api._make_request(
+                        "/matches",
+                        {**params, f"filter[matches.{slot}][eq]": str(team_id)},
+                    )
+                    for slot in ("team1_id", "team2_id")
+                )
+            )
+            matches = sorted(
+                as_team1["results"] + as_team2["results"],
+                key=lambda m: m["start_date"],
+                reverse=True,
+            )
+            return [Match.model_validate(m) for m in matches[:limit]]
         except Exception as e:
             raise TeamAPIError(
                 f"Failed to query upcoming matches for team {team_id}: {e}"
