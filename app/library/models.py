@@ -75,11 +75,13 @@ class TransferPlayer(BaseCS2Model):
     )
 
 
-class PlayerTransfers(BaseCS2Model):
-    """One transfer record from /player_transfers."""
+class TransferRecord(BaseCS2Model):
+    """A bare transfer record, as embedded in team profiles and rosters."""
 
     id: int
-    player_id: int
+    player_id: int | None = Field(
+        default=None, description="None for some historical records"
+    )
     player_name: str
     player_country: str | None = Field(
         default=None, description="Country code, e.g. 'RU'"
@@ -97,6 +99,11 @@ class PlayerTransfers(BaseCS2Model):
     team_to_name: str | None = None
     created_at: str
     updated_at: str
+
+
+class PlayerTransfers(TransferRecord):
+    """One transfer record from /player_transfers (player or team history)."""
+
     team_from: Team | None = None
     team_to: Team | None = None
     player: TransferPlayer
@@ -160,7 +167,8 @@ class AchievementTournament(BaseCS2Model):
 
 class Achievement(BaseCS2Model):
     id: int
-    player_id: int
+    player_id: int | None = None
+    team_id: int | None = None
     tournament_id: int
     date: str = Field(description="YYYY-MM-DD")
     title: str = Field(description="Placement, e.g. 'winner'")
@@ -172,21 +180,23 @@ class Achievement(BaseCS2Model):
 
 class PlayerTag(BaseCS2Model):
     id: int
-    player_id: int
+    player_id: int | None = None
+    team_id: int | None = None
     name: str
     slug: str
 
 
 class AlternativeName(BaseCS2Model):
     id: int
-    player_id: int
+    player_id: int | None = None
     team_id: int | None = None
     name: str
 
 
 class Biography(BaseCS2Model):
     id: int
-    player_id: int
+    player_id: int | None = None
+    team_id: int | None = None
     title: str
     body: dict[str, Any] = Field(
         description="Editor.js document (time, blocks, version)"
@@ -235,9 +245,7 @@ class PlayerDetails(RosterPlayer):
 # --- Player stats (/players/{slug}/general_stats, map_stats, accuracy_stats) ---
 
 
-class GeneralStats(BaseCS2Model):
-    player_id: int
-    player_nickname: str
+class BaseGeneralStats(BaseCS2Model):
     games_count: int
     games_won_count: int
     games_lost_count: int
@@ -252,6 +260,11 @@ class GeneralStats(BaseCS2Model):
     damage_sum: int
     rounds_count: int
     rounds_won_count: int
+
+
+class GeneralStats(BaseGeneralStats):
+    player_id: int
+    player_nickname: str
 
 
 class MapStats(BaseCS2Model):
@@ -276,3 +289,245 @@ class PlayerStats(BaseCS2Model):
     general_stats: GeneralStats | None = None
     map_stats: list[MapStats]
     accuracy_stats: list[AccuracyStats]
+
+
+# --- Teams ---
+
+
+class TeamSummary(Team):
+    """A team search result from /filters/teams."""
+
+    rank: int | None = None
+    tshirt_image_url: str | None = None
+    icon_url: str | None = None
+    country_id: int | None = None
+    discipline_id: int
+
+
+class TeamClan(BaseCS2Model):
+    """An in-game clan tag the team has played under."""
+
+    id: int
+    team_id: int
+    clan_name: str
+    created_at: str | None = None
+    updated_at: str | None = None
+
+
+class TeamPlayer(RosterPlayer):
+    """A roster player as embedded in /teams/{slug}."""
+
+    birthday: str | None = Field(default=None, description="YYYY-MM-DD")
+    role: str | None = None
+    twitter: str | None = None
+    twitch: str | None = None
+    facebook: str | None = None
+    six_month_avg_rating: float | None = None
+    country: Country | None = None
+    player_transfers: list[TransferRecord]
+
+
+class TeamProfile(TeamDetails):
+    """Full team profile from /teams/{slug}."""
+
+    rank_diff: int | None = None
+    players: list[TeamPlayer]
+    staff_member_participants: list[dict[str, Any]]
+    from_transfers: list[TransferRecord]
+    team_clans: list[TeamClan]
+    alternative_names: list[AlternativeName]
+    achievements: list[Achievement]
+    country: Country | None = None
+    tags: list[PlayerTag]
+    localized_teams_records: list[Biography]
+
+
+class MatchTournament(BaseCS2Model):
+    """Tournament as nested in a match. Finished matches embed fewer fields than upcoming ones."""
+
+    id: int
+    image_url: str | None = None
+    slug: str | None = None
+    name: str | None = None
+    status: str | None = None
+    prize: int | None = None
+    tier_rank: int | None = None
+    last_match_date: str | None = None
+
+
+class MatchGame(BaseCS2Model):
+    """One map of a match. Unplayed games only carry id and number."""
+
+    id: int
+    number: int
+    map_name: str | None = None
+    begin_at: str | None = None
+    winner_clan_score: int | None = None
+    loser_clan_score: int | None = None
+    winner_clan_name: str | None = None
+    loser_clan_name: str | None = None
+    winner_team_clan: dict[str, Any] | None = Field(
+        default=None,
+        description="Finished: {'team': {'id': ...}}; live adds clan_name, team_id",
+    )
+    loser_team_clan: dict[str, Any] | None = None
+
+
+class AIPrediction(BaseCS2Model):
+    prediction_team1_score: int
+    prediction_team2_score: int
+    prediction_winner_team_id: int
+    prediction_scores_data: dict[str, Any]
+
+
+class Match(BaseCS2Model):
+    """A match from /matches. Finished and upcoming scopes return different subsets.
+
+    team1/team2 are None while the opponent is still TBD.
+    """
+
+    id: int
+    slug: str
+    start_date: str
+    discipline_id: int
+    tournament: MatchTournament
+    team1: Team | None = None
+    team2: Team | None = None
+    games: list[MatchGame]
+    # finished (widget-map-pool) only
+    match_maps: list[dict[str, Any]] | None = None
+    # upcoming (widget-matches) only
+    status: str | None = None
+    parsed_status: str | None = None
+    team1_id: int | None = None
+    team2_id: int | None = None
+    team1_score: int | None = None
+    team2_score: int | None = None
+    bo_type: int | None = Field(default=None, description="Best-of N")
+    live_coverage: bool | None = None
+    live_coverage_source: int | None = None
+    stars: int | None = None
+    streams: list[dict[str, str]] | None = None
+    bet_updates: dict[str, Any] | None = Field(
+        default=None, description="Bookmaker odds snapshot"
+    )
+    ai_predictions: AIPrediction | None = None
+
+
+class TeamNews(BaseCS2Model):
+    """A news article from /base_news. Nested tag/mention/author objects are left untyped."""
+
+    id: int
+    slug: str
+    section: int
+    source: str | None = None
+    news_category_id: int
+    news_type_id: int | None = None
+    discipline_id: int
+    order: int | None = None
+    time_to_read: int | None = None
+    author_id: int | None = None
+    pinned: bool
+    likes_count: int
+    status: int
+    title: str
+    description: str
+    image: str
+    title_image_url: str | None = None
+    title_image_square_url: str | None = None
+    locale: str
+    seo_title: str | None = None
+    seo_description: str | None = None
+    trigger_title: str | None = None
+    published_at: str
+    rank: int
+    created_at: str
+    updated_at: str
+    # ponytail: deep nested objects kept as dicts, type them when something reads them
+    comments: list[dict[str, Any]]
+    news_category: dict[str, Any] | None = None
+    news_types: list[dict[str, Any]] | None = None
+    tags: list[dict[str, Any]]
+    news_mentions: list[dict[str, Any]] | None = None
+    author: dict[str, Any] | None = None
+
+
+class TeamGeneralStats(BaseGeneralStats):
+    team_id: int
+    team_name: str
+
+
+class TeamAdvancedStats(BaseCS2Model):
+    """Round-economy and utility breakdown from /teams/{slug}/advanced_stats."""
+
+    team_id: int
+    team_slug: str
+    team_name: str
+    rounds_count: int
+    round_wins_count: int
+    t_rounds_count: int
+    t_round_wins_count: int
+    ct_rounds_count: int
+    ct_round_wins_count: int
+    pistol_rounds_count: int
+    pistol_round_wins_count: int
+    overtime_rounds_count: int
+    overtime_round_wins_count: int
+    eco_rounds_count: int
+    eco_round_wins_count: int
+    force_rounds_count: int
+    force_round_wins_count: int
+    full_buy_rounds_count: int
+    full_buy_round_wins_count: int
+    full_eco_vs_full_buy_rounds_count: int
+    full_eco_vs_full_buy_round_wins_count: int
+    full_buy_vs_full_eco_rounds_count: int
+    full_buy_vs_full_eco_round_wins_count: int
+    semi_eco_vs_full_buy_rounds_count: int
+    semi_eco_vs_full_buy_round_wins_count: int
+    full_buy_vs_semi_eco_rounds_count: int
+    full_buy_vs_semi_eco_round_wins_count: int
+    same_economy_level_rounds_count: int
+    same_economy_level_round_wins_count: int
+    money_save: int
+    money_spent: int
+    bomb_plant_rounds_count: int
+    bomb_plant_round_wins_count: int
+    bomb_plant_fake_rounds_count: int
+    bomb_plant_fake_round_wins_count: int
+    bomb_defuse_rounds_count: int
+    bomb_defuse_round_wins_count: int
+    bomb_defuse_fake_rounds_count: int
+    bomb_defuse_fake_round_wins_count: int
+    target_bombed_count: int
+    open_kills_sum: int
+    open_kills_round_wins_count: int
+    open_deaths_sum: int
+    open_deaths_round_wins_count: int
+    kills: int
+    deaths: int
+    assists: int
+    flash_assists: int
+    shots: int
+    hits: int
+    headshots: int
+    trade_kills: int
+    trade_deaths: int
+    clutches: int
+    damage_deal: int
+    damage_receive: int
+    grenades_damage: int
+    got_grenades_damage: int
+    drops_gave_value: int
+    drops_got_value: int
+    alive_time: str = Field(description="Upstream sends this as a numeric string")
+    movement_distance: float
+    avg_team_distance: float
+    smoke_covered_enemies: int
+
+
+class TeamStats(BaseCS2Model):
+    """Aggregated stats over a date window. Either side is None when the team has no games."""
+
+    general_stats: TeamGeneralStats | None = None
+    advanced_stats: TeamAdvancedStats | None = None

@@ -1,7 +1,7 @@
 from aiohttp import ClientResponseError
 
 
-class PlayerAPIError(Exception):
+class CS2APIError(Exception):
     def __init__(self, message: str = "", details: dict | None = None):
         super().__init__(message)
         self.message = message
@@ -19,3 +19,11 @@ class PlayerAPIError(Exception):
                 return e.status
             e = e.__cause__ or e.__context__
         return None
+
+
+class PlayerAPIError(CS2APIError):
+    pass
+
+
+class TeamAPIError(CS2APIError):
+    pass
