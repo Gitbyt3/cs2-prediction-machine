@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from app.library import Player, Transfer
+from app.library import Player, PlayerTransfers
 from app.models import BaseCS2Model
 
 
@@ -35,9 +35,9 @@ class TransferRequest(BaseCS2Model):
 class TransferResponse(BaseCS2Model):
     """API response model containing validated transfer data.
 
-    Contains a list of Transfer models with all fields from the CS2 API,
+    Contains a list of PlayerTransfers models with all fields from the CS2 API,
     including nested team information (both `team_from` and `team_to`) with
     their IDs, names, slugs, and nested country data.
     """
 
-    data: list[Transfer]
+    data: list[PlayerTransfers]
