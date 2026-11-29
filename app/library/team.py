@@ -104,7 +104,9 @@ class CS2Team:
 
     async def team_news(self, slug: str, limit: int = 5) -> list[TeamNews]:
         try:
-            news_data = await self._client.get_team_news(slug, limit)
+            team_data = await self._client.get_team_data(slug)
+            tags = {slug, *(t["slug"] for t in team_data["tags"])}
+            news_data = await self._client.get_team_news(",".join(tags), limit)
             return [TeamNews.model_validate(n) for n in news_data["results"]]
         except Exception as e:
             raise TeamAPIError(f"Failed to query news for team '{slug}': {e}") from e
