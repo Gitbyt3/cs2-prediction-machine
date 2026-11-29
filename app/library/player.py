@@ -1,7 +1,7 @@
 from cs2api import CS2
 
 from app.library.exceptions import PlayerAPIError
-from app.library.models import Player, PlayerDetails, PlayerStats, PlayerTransfers
+from app.library.models import Player, PlayerDetails, PlayerStats, Transfer
 
 
 class CS2Player:
@@ -35,9 +35,7 @@ class CS2Player:
         except Exception as e:
             raise PlayerAPIError(f"Failed to query player '{name}': {e}") from e
 
-    async def player_transfers(
-        self, player_id: int, limit: int = 10
-    ) -> list[PlayerTransfers]:
+    async def player_transfers(self, player_id: int, limit: int = 10) -> list[Transfer]:
         try:
             transfer_data = await self._client.get_player_transfers(player_id, limit)
 
@@ -47,10 +45,8 @@ class CS2Player:
 
             transfer_list = transfer_data["results"]
 
-            # Convert raw dicts to validated PlayerTransfers models
-            return [
-                PlayerTransfers.model_validate(transfer) for transfer in transfer_list
-            ]
+            # Convert raw dicts to validated Transfer models
+            return [Transfer.model_validate(transfer) for transfer in transfer_list]
 
         except Exception as e:
             raise PlayerAPIError(

@@ -101,7 +101,7 @@ class TransferRecord(BaseCS2Model):
     updated_at: str
 
 
-class PlayerTransfers(TransferRecord):
+class Transfer(TransferRecord):
     """One transfer record from /player_transfers (player or team history)."""
 
     team_from: Team | None = None

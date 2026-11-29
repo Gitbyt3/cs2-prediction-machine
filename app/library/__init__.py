@@ -1,3 +1,23 @@
-from app.library.models import Player, PlayerDetails, PlayerStats, PlayerTransfers
+from app.library.models import (
+    Match,
+    Player,
+    PlayerDetails,
+    PlayerStats,
+    TeamNews,
+    TeamProfile,
+    TeamStats,
+    TeamSummary,
+    Transfer,
+)
 
-__all__ = ["Player", "PlayerDetails", "PlayerStats", "PlayerTransfers"]
+__all__ = [
+    "Match",
+    "Player",
+    "PlayerDetails",
+    "PlayerStats",
+    "TeamNews",
+    "TeamProfile",
+    "TeamStats",
+    "TeamSummary",
+    "Transfer",
+]

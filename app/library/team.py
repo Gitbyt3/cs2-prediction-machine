@@ -5,11 +5,11 @@ from cs2api import CS2
 from app.library.exceptions import TeamAPIError
 from app.library.models import (
     Match,
-    PlayerTransfers,
     TeamNews,
     TeamProfile,
     TeamStats,
     TeamSummary,
+    Transfer,
 )
 
 
@@ -115,12 +115,10 @@ class CS2Team:
         except Exception as e:
             raise TeamAPIError(f"Failed to query details for team '{slug}': {e}") from e
 
-    async def team_transfers(
-        self, team_id: int, limit: int = 10
-    ) -> list[PlayerTransfers]:
+    async def team_transfers(self, team_id: int, limit: int = 10) -> list[Transfer]:
         try:
             transfer_data = await self._client.get_team_transfers(team_id, limit)
-            return [PlayerTransfers.model_validate(t) for t in transfer_data["results"]]
+            return [Transfer.model_validate(t) for t in transfer_data["results"]]
         except Exception as e:
             raise TeamAPIError(
                 f"Failed to query transfers for team {team_id}: {e}"

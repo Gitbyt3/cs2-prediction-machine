@@ -2,6 +2,8 @@ from aiohttp import ClientResponseError
 
 
 class CS2APIError(Exception):
+    resource = "Resource"  # used in the 404 message
+
     def __init__(self, message: str = "", details: dict | None = None):
         super().__init__(message)
         self.message = message
@@ -22,8 +24,8 @@ class CS2APIError(Exception):
 
 
 class PlayerAPIError(CS2APIError):
-    pass
+    resource = "Player"
 
 
 class TeamAPIError(CS2APIError):
-    pass
+    resource = "Team"
