@@ -12,31 +12,31 @@ from app.api.models import (
 )
 from app.library.player import CS2Player
 
-router = APIRouter()
+router = APIRouter(prefix="/player", tags=["player"])
 
 
-@router.post("/player", response_model=PlayerResponse)
+@router.post("", response_model=PlayerResponse)
 async def get_player_matches(request: PlayerRequest) -> PlayerResponse:
     async with CS2Player() as player:
         result = await player.query_player(request.name)
     return PlayerResponse(data=result)
 
 
-@router.post("/player/transfers", response_model=TransferResponse)
+@router.post("/transfers", response_model=TransferResponse)
 async def get_player_transfers(request: TransferRequest) -> TransferResponse:
     async with CS2Player() as player:
         result = await player.player_transfers(request.player_id, request.limit)
     return TransferResponse(data=result)
 
 
-@router.post("/player/details", response_model=PlayerDetailsResponse)
+@router.post("/details", response_model=PlayerDetailsResponse)
 async def get_player_details(request: PlayerDetailsRequest) -> PlayerDetailsResponse:
     async with CS2Player() as player:
         result = await player.player_details(request.slug)
     return PlayerDetailsResponse(data=result)
 
 
-@router.post("/player/stats", response_model=PlayerStatsResponse)
+@router.post("/stats", response_model=PlayerStatsResponse)
 async def get_player_stats(request: PlayerStatsRequest) -> PlayerStatsResponse:
     async with CS2Player() as player:
         result = await player.player_stats(request.slug, request.days)
