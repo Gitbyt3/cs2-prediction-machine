@@ -1,7 +1,7 @@
 from cs2api import CS2
 
 from app.library.exceptions import PlayerAPIError
-from app.library.models import Player, Transfer
+from app.library.models import Player, PlayerDetails, PlayerStats, Transfer
 
 
 class CS2Player:
@@ -51,4 +51,25 @@ class CS2Player:
         except Exception as e:
             raise PlayerAPIError(
                 f"Failed to query transfers for player {player_id}: {e}"
+            ) from e
+
+    async def player_details(self, slug: str) -> PlayerDetails:
+        try:
+            return PlayerDetails.model_validate(
+                await self._client.get_player_details(slug)
+            )
+        except Exception as e:
+            raise PlayerAPIError(
+                f"Failed to query details for player '{slug}': {e}"
+            ) from e
+
+    async def player_stats(self, slug: str, days: int = 180) -> PlayerStats:
+        """Stats over the last `days` days."""
+        try:
+            return PlayerStats.model_validate(
+                await self._client.get_player_stats(slug, days)
+            )
+        except Exception as e:
+            raise PlayerAPIError(
+                f"Failed to query stats for player '{slug}': {e}"
             ) from e
