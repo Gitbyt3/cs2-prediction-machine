@@ -1,8 +1,12 @@
 from fastapi import APIRouter
 
 from app.api.models import (
+    PlayerDetailsRequest,
+    PlayerDetailsResponse,
     PlayerRequest,
     PlayerResponse,
+    PlayerStatsRequest,
+    PlayerStatsResponse,
     TransferRequest,
     TransferResponse,
 )
@@ -23,3 +27,17 @@ async def get_player_transfers(request: TransferRequest) -> TransferResponse:
     async with CS2Player() as player:
         result = await player.player_transfers(request.player_id, request.limit)
     return TransferResponse(data=result)
+
+
+@router.post("/player/details", response_model=PlayerDetailsResponse)
+async def get_player_details(request: PlayerDetailsRequest) -> PlayerDetailsResponse:
+    async with CS2Player() as player:
+        result = await player.player_details(request.slug)
+    return PlayerDetailsResponse(data=result)
+
+
+@router.post("/player/stats", response_model=PlayerStatsResponse)
+async def get_player_stats(request: PlayerStatsRequest) -> PlayerStatsResponse:
+    async with CS2Player() as player:
+        result = await player.player_stats(request.slug, request.days)
+    return PlayerStatsResponse(data=result)

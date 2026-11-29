@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from app.library import Player, PlayerTransfers
+from app.library import Player, PlayerDetails, PlayerStats, PlayerTransfers
 from app.models import BaseCS2Model
 
 
@@ -41,3 +41,32 @@ class TransferResponse(BaseCS2Model):
     """
 
     data: list[PlayerTransfers]
+
+
+class PlayerDetailsRequest(BaseCS2Model):
+    """API request model for a player's full profile."""
+
+    slug: str = Field(
+        min_length=1, description="URL-safe player identifier, e.g. 'donk'"
+    )
+
+
+class PlayerDetailsResponse(BaseCS2Model):
+    """API response model containing the player's validated profile."""
+
+    data: PlayerDetails
+
+
+class PlayerStatsRequest(BaseCS2Model):
+    """API request model for a player's aggregated stats."""
+
+    slug: str = Field(
+        min_length=1, description="URL-safe player identifier, e.g. 'donk'"
+    )
+    days: int = Field(default=180, gt=0, description="Look-back window in days")
+
+
+class PlayerStatsResponse(BaseCS2Model):
+    """API response model containing the player's validated stats."""
+
+    data: PlayerStats
