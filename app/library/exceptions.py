@@ -29,3 +29,11 @@ class PlayerAPIError(CS2APIError):
 
 class TeamAPIError(CS2APIError):
     resource = "Team"
+
+
+class MatchAPIError(CS2APIError):
+    resource = "Match"
+
+
+class LiveSnapshotAPIError(MatchAPIError):
+    resource = "Live snapshot"  # upstream 404s unless the match is live with coverage

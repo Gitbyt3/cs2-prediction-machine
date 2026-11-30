@@ -3,7 +3,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api.routes import player, team
+from app.api.routes import match, player, team
 from app.library.exceptions import CS2APIError
 
 logger = logging.getLogger(__name__)
@@ -12,6 +12,7 @@ app = FastAPI()
 
 app.include_router(player.router)
 app.include_router(team.router)
+app.include_router(match.router)
 
 
 @app.exception_handler(CS2APIError)

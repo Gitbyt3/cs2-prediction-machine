@@ -1,5 +1,6 @@
 from app.library.models import (
     Match,
+    MatchDetails,
     Player,
     PlayerDetails,
     PlayerStats,
@@ -12,6 +13,7 @@ from app.library.models import (
 
 __all__ = [
     "Match",
+    "MatchDetails",
     "Player",
     "PlayerDetails",
     "PlayerStats",

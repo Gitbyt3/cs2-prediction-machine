@@ -1,6 +1,6 @@
 from typing import Any
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.models import BaseCS2Model
 
@@ -343,7 +343,7 @@ class TeamProfile(TeamDetails):
 
 
 class MatchTournament(BaseCS2Model):
-    """Tournament as nested in a match. Finished matches embed fewer fields than upcoming ones."""
+    """Tournament as nested in a match. Each match scope embeds a different subset."""
 
     id: int
     image_url: str | None = None
@@ -351,8 +351,15 @@ class MatchTournament(BaseCS2Model):
     name: str | None = None
     status: str | None = None
     prize: int | None = None
+    tier: str | None = None
     tier_rank: int | None = None
     last_match_date: str | None = None
+    # match details (tournament_deep) only
+    description: str | None = None
+    start_date: str | None = None
+    end_date: str | None = None
+    event_type: str | None = None
+    parsing_allowed: bool | None = None
 
 
 class MatchGame(BaseCS2Model):
@@ -362,6 +369,11 @@ class MatchGame(BaseCS2Model):
     number: int
     map_name: str | None = None
     begin_at: str | None = None
+    state: str | None = None
+    status: str | None = None
+    rounds_count: int | None = None
+    match_id: int | None = None
+    game_version: int | None = None
     winner_clan_score: int | None = None
     loser_clan_score: int | None = None
     winner_clan_name: str | None = None
@@ -381,7 +393,7 @@ class AIPrediction(BaseCS2Model):
 
 
 class Match(BaseCS2Model):
-    """A match from /matches. Finished and upcoming scopes return different subsets.
+    """A match from /matches. Each scope (widget-map-pool, widget-matches) returns a different subset.
 
     team1/team2 are None while the opponent is still TBD.
     """
@@ -394,24 +406,85 @@ class Match(BaseCS2Model):
     team1: Team | None = None
     team2: Team | None = None
     games: list[MatchGame]
-    # finished (widget-map-pool) only
     match_maps: list[dict[str, Any]] | None = None
-    # upcoming (widget-matches) only
     status: str | None = None
     parsed_status: str | None = None
     team1_id: int | None = None
     team2_id: int | None = None
     team1_score: int | None = None
     team2_score: int | None = None
+    winner_team_id: int | None = None
+    end_date: str | None = None
     bo_type: int | None = Field(default=None, description="Best-of N")
     live_coverage: bool | None = None
     live_coverage_source: int | None = None
     stars: int | None = None
-    streams: list[dict[str, str]] | None = None
+    streams: list[dict[str, Any]] | None = None
     bet_updates: dict[str, Any] | None = Field(
         default=None, description="Bookmaker odds snapshot"
     )
-    ai_predictions: AIPrediction | None = None
+    ai_predictions: AIPrediction | None = Field(
+        default=None, description="None when bo3.gg has no prediction"
+    )
+
+    @field_validator("ai_predictions", mode="before")
+    @classmethod
+    def _empty_prediction_is_none(cls, v: Any) -> Any:
+        # Lower-tier matches send {} instead of null
+        return v or None
+
+
+class MatchTeam(TeamSummary):
+    """A team as nested in match details."""
+
+    team_clans: list[TeamClan]
+    country: Country | None = None
+
+
+class MatchStage(BaseCS2Model):
+    id: int
+    title: str
+    tournament_id: int
+
+
+class MatchRound(BaseCS2Model):
+    """Bracket round the match belongs to."""
+
+    id: int
+    name: str
+    round_index: int
+    start_at: str | None = None
+    stage_id: int
+    bracket_type: str
+    is_decider: bool
+    created_at: str
+    discipline_id: int
+
+
+class MatchDetails(Match):
+    """Full match from /matches/{slug} (show-match scope)."""
+
+    position: int | None = Field(default=None, description="Slot within its round")
+    team1: MatchTeam | None = None
+    team2: MatchTeam | None = None
+    loser_team_id: int | None = None
+    tournament_id: int
+    stage_id: int | None = None
+    maps_score: list[bool] | None = Field(
+        default=None, description="Per-map win flags, from team1's side"
+    )
+    tier: str | None = None
+    tier_rank: int | None = None
+    live_coverage_advantage: bool | None = None
+    prev_match1_winner: bool | None = None
+    prev_match2_winner: bool | None = None
+    game_version: int | None = None
+    team1_new_participant: bool | None = None
+    team2_new_participant: bool | None = None
+    vods: list[dict[str, Any]] | None = None
+    round: MatchRound | None = None
+    stage: MatchStage | None = None
+    comments: list[dict[str, Any]] | None = None
 
 
 class TeamNews(BaseCS2Model):

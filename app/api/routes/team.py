@@ -1,10 +1,10 @@
 from fastapi import APIRouter
 
 from app.api.models import (
+    MatchesResponse,
     TeamDetailsRequest,
     TeamDetailsResponse,
     TeamMatchesRequest,
-    TeamMatchesResponse,
     TeamNewsRequest,
     TeamNewsResponse,
     TeamRequest,
@@ -27,20 +27,20 @@ async def get_teams(request: TeamRequest) -> TeamResponse:
     return TeamResponse(data=result)
 
 
-@router.post("/matches", response_model=TeamMatchesResponse)
-async def get_team_matches(request: TeamMatchesRequest) -> TeamMatchesResponse:
+@router.post("/matches", response_model=MatchesResponse)
+async def get_team_matches(request: TeamMatchesRequest) -> MatchesResponse:
     async with CS2Team() as team:
         result = await team.team_matches(request.team_id, request.limit, request.days)
-    return TeamMatchesResponse(data=result)
+    return MatchesResponse(data=result)
 
 
-@router.post("/matches/upcoming", response_model=TeamMatchesResponse)
+@router.post("/matches/upcoming", response_model=MatchesResponse)
 async def get_team_upcoming_matches(
     request: TeamUpcomingMatchesRequest,
-) -> TeamMatchesResponse:
+) -> MatchesResponse:
     async with CS2Team() as team:
         result = await team.team_upcoming_matches(request.team_id, request.limit)
-    return TeamMatchesResponse(data=result)
+    return MatchesResponse(data=result)
 
 
 @router.post("/news", response_model=TeamNewsResponse)

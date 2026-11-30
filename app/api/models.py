@@ -1,7 +1,10 @@
+from typing import Any
+
 from pydantic import Field
 
 from app.library import (
     Match,
+    MatchDetails,
     Player,
     PlayerDetails,
     PlayerStats,
@@ -108,7 +111,9 @@ class TeamUpcomingMatchesRequest(BaseCS2Model):
     limit: int = Field(default=100, gt=0, description="Maximum number of matches")
 
 
-class TeamMatchesResponse(BaseCS2Model):
+class MatchesResponse(BaseCS2Model):
+    """A list of matches (team, live, finished or today's)."""
+
     data: list[Match]
 
 
@@ -147,3 +152,28 @@ class TeamDetailsResponse(BaseCS2Model):
 class TeamTransferRequest(BaseCS2Model):
     team_id: int = Field(description="Unique team ID from BO3.gg API")
     limit: int = Field(default=10, gt=0, description="Maximum number of transfers")
+
+
+class FinishedMatchesRequest(BaseCS2Model):
+    limit: int = Field(default=100, gt=0, description="Maximum number of matches")
+
+
+class MatchDetailsRequest(BaseCS2Model):
+    slug: str = Field(
+        min_length=1,
+        description="URL-safe match identifier, e.g. 'astralis-vs-the-mongolz-30-11-2026'",
+    )
+
+
+class MatchDetailsResponse(BaseCS2Model):
+    data: MatchDetails
+
+
+class LiveSnapshotRequest(BaseCS2Model):
+    match_id: int = Field(description="Unique match ID from BO3.gg API")
+
+
+class LiveSnapshotResponse(BaseCS2Model):
+    """Raw live-coverage snapshot; untyped until a real one is captured."""
+
+    data: dict[str, Any]
