@@ -1,7 +1,7 @@
 from cs2api import CS2
 
 from app.library.exceptions import PlayerAPIError
-from app.library.models import Player, PlayerDetails, PlayerStats, Transfer
+from app.library.models import Match, Player, PlayerDetails, PlayerStats, Transfer
 
 
 class CS2Player:
@@ -72,4 +72,25 @@ class CS2Player:
         except Exception as e:
             raise PlayerAPIError(
                 f"Failed to query stats for player '{slug}': {e}"
+            ) from e
+
+    async def player_matches(self, player_id: int, limit: int = 100) -> list[Match]:
+        """Finished, upcoming and live matches the player appears in, newest first."""
+        # cs2api.get_player_matches hardcodes page[limit]=100, so build the request here.
+        params = {
+            "scope": "widget-matches",
+            "page[offset]": "0",
+            "page[limit]": str(limit),
+            "sort": "-start_date",
+            "filter[matches.status][in]": "finished,defwin,upcoming,current",
+            "filter[matches.player_ids][overlap]": str(player_id),
+            "filter[matches.discipline_id][eq]": "1",
+            "with": "teams,tournament,ai_predictions,games,streams",
+        }
+        try:
+            match_data = await self._client._api._make_request("/matches", params)
+            return [Match.model_validate(m) for m in match_data["results"]]
+        except Exception as e:
+            raise PlayerAPIError(
+                f"Failed to query matches for player {player_id}: {e}"
             ) from e

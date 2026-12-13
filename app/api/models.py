@@ -56,6 +56,13 @@ class TransferResponse(BaseCS2Model):
     data: list[Transfer]
 
 
+class PlayerMatchesRequest(BaseCS2Model):
+    """API request model for a player's matches."""
+
+    player_id: int = Field(description="Unique player ID from BO3.gg API")
+    limit: int = Field(default=100, gt=0, description="Maximum number of matches")
+
+
 class PlayerDetailsRequest(BaseCS2Model):
     """API request model for a player's full profile."""
 
